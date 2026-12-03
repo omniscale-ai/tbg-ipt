@@ -35,9 +35,16 @@ def log_stats(d):
     return sum(t) / 60
 
 
+def ridge(r):
+    """our_ridge for nu >= 0; for nu < 0 mirror w -> -w so the result compares with Fig. 4 at |nu|."""
+    if float(r["nu"]) >= 0:
+        return our_ridge(r)
+    return our_ridge({"w": -r["w"][::-1], "Gloc": r["Gloc"][::-1]})
+
+
 def windows(R):
-    nus = sorted(n for n in R if bool(R[n]["converged"]))
-    pin = [abs(our_ridge(R[n])[1]) < 4 for n in nus]
+    nus = sorted((n for n in R if bool(R[n]["converged"])), key=abs)
+    pin = [abs(ridge(R[n])[1]) < 4 for n in nus]
     out, cur = [], None
     for n, p in zip(nus, pin):
         a = abs(n)
@@ -53,7 +60,7 @@ def offsets(R, sign=1):
     for n in CLEAN:
         r = R.get(round(sign * n, 2))
         if r is not None and bool(r["converged"]):
-            o[n] = our_ridge(r)[0] - float(np.interp(n, nup, ra))
+            o[n] = ridge(r)[0] - float(np.interp(n, nup, ra))
     return o
 
 
