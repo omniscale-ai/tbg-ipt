@@ -1,0 +1,8 @@
+runs/
+.venv/
+__pycache__/
+*.npz
+ref/
+pseudo/
+# generated figures (some embed the paper's Fig. 4 raster or Wong et al. data)
+out/
