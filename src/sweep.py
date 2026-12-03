@@ -36,7 +36,8 @@ for nu in nus:
             best = r
         if r["converged"]:
             break
-        print(f"  nu {nu:+.2f}: attempt {att} not converged (dSig {r['hist'][-1][7]:.1e}), retrying", flush=True)
+        print(f"  nu {nu:+.2f}: attempt {att} not converged (dSig {r['hist'][-1][7]:.1e})"
+              + (", retrying" if att < n_att - 1 else ", giving up"), flush=True)
     r = best
     np.savez(out, **r)
     h = r["hist"][-1]

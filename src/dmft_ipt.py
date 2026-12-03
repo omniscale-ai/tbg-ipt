@@ -92,7 +92,7 @@ def solve(nu, T=11.6, sample_len=6, wmax=300.0, dw=0.25, gamma_c=1.0, mix=0.3, m
     mu, res = find_mu(lat, nu, sig, Hmf, nf, mu, full_c=True, hk_extra=hF)
     extra = dict(dmk=dmk, hF_max=float(np.abs(hF).max())) if use_vf else {}
     return dict(**extra,w=w, sig=sig, dm=dm, mu=mu, nf=nf, nu=res["nu"], Gloc=res["Gloc"], Gf=res["Gf"],
-                eta=eta, eta_s=eta_s, amix=np.array(amix), terms=np.array(sorted(TERMS), dtype=str), T=T, beta=beta, sample_len=sample_len, gamma_c=gamma_c, hist=np.array(hist),
+                eta=eta, eta_s=eta_s, amix=np.array(amix), terms=np.array(sorted(TERMS), dtype=str), U=U, T=T, beta=beta, sample_len=sample_len, gamma_c=gamma_c, hist=np.array(hist),
                 converged=bool(hist[-1][7] < tol_sig and hist[-1][8] < tol_dm))
 
 
