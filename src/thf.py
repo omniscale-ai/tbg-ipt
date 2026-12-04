@@ -20,7 +20,8 @@ V = 48.33
 J = 16.38
 NF = 8          # f flavours (2 orbitals x 2 valleys x 2 spins)
 KB = 8.617333262e-5 * 1000   # meV/K
-U2 = 2.239      # nearest-neighbour f-f repulsion, Eq. (S1.21) of arXiv:2509.18256
+U2 = float(_os.environ.get("IPT_U2", "2.239"))   # nearest-neighbour f-f repulsion: 2.239 meV in Eq. (S1.21) of
+                # arXiv:2509.18256, 2.329 meV in Song & Bernevig arXiv:2111.05865 (likely digit swap); env IPT_U2 overrides
 KDH = 4.887     # K (density hybridisation), Eq. (S1.21)
 XI = 100.0      # gate distance xi = 10 nm in A, Eq. (S1.19); V(0)/Omega0 = pi U_xi xi^2 / Omega0 = V = 48.33 meV
 VSTARPP = -33.2  # v*'' = -0.0332 eV A, Eq. (S1.1)-(S1.4) of arXiv:2509.18256 (Gamma1+Gamma2 c - f hybridisation)

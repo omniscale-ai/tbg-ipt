@@ -31,6 +31,8 @@ terms = ",".join(str(t) for t in any_r["terms"]) if "terms" in any_r.files else 
 U = float(any_r["U"]) if "U" in any_r.files else 57.95
 os.environ["IPT_TERMS"] = terms                      # thf reads these at import
 os.environ["IPT_U"] = repr(U)
+if "U2" in any_r.files:
+    os.environ["IPT_U2"] = repr(float(any_r["U2"]))
 os.environ.setdefault("IPT_NPROC", "12")
 sys.path.insert(0, str(Path(__file__).parent))
 from dmft_ipt import solve                            # noqa: E402
