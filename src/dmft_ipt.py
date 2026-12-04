@@ -109,6 +109,8 @@ def _ipt_consistent(Gf, sig, mu, n_weiss, n_target, w, beta, eta, eta_s=0.0):
     s2 = sigma2(rho0, w, beta, U, NF)
     s = a * s2 / (1.0 - b * s2)
     s = s.real + 1j * np.minimum(s.imag, -1e-6)
+    if not np.all(np.isfinite(s)):
+        raise FloatingPointError(f"non-finite IPT self-energy (mu {mu:.2f}, n0 {n0:.4f}, a {a:.3g})")
     return lorentz_smooth(s, w, eta_s), dict(mut=mut, n0=n0, nn=nn, a=a)
 
 

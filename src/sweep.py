@@ -29,8 +29,12 @@ for nu in nus:
     for att in range(n_att):
         amix = (a.amin, a.amax) if att == 0 else (a.amin * 0.6, a.amax * 0.75)
         it_max = a.maxit if att == n_att - 1 else min(a.maxit_try, a.maxit)
-        r = solve(float(nu), a.T, a.sample_len, seed=seed, maxit=it_max, verbose=False, mix=-1, eta=a.eta,
-                  amix=amix, eta_s=a.eta_s, rng_seed=None if att == 0 else 1000 + att)
+        try:
+            r = solve(float(nu), a.T, a.sample_len, seed=seed, maxit=it_max, verbose=False, mix=-1, eta=a.eta,
+                      amix=amix, eta_s=a.eta_s, rng_seed=None if att == 0 else 1000 + att)
+        except (FloatingPointError, ValueError, ZeroDivisionError, SystemError) as e:
+            print(f"  nu {nu:+.2f}: attempt {att} failed: {type(e).__name__}: {str(e)[:120]}", flush=True)
+            continue
         r["attempt"] = att
         if best is None or r["hist"][-1][7] < best["hist"][-1][7]:
             best = r
@@ -38,6 +42,9 @@ for nu in nus:
             break
         print(f"  nu {nu:+.2f}: attempt {att} not converged (dSig {r['hist'][-1][7]:.1e})"
               + (", retrying" if att < n_att - 1 else ", giving up"), flush=True)
+    if best is None:
+        print(f"nu {nu:+.2f}: all attempts failed, stopping the sweep", flush=True)
+        break
     r = best
     np.savez(out, **r)
     h = r["hist"][-1]

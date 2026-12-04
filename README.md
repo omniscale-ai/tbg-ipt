@@ -64,6 +64,7 @@ Each script states its pass criteria in its docstring, written before it was fir
 | `check3_terms.py` | each optional term enters in the paper's form and nothing else changes |
 | `check4_hf_local.py` | the Wick generator reproduces Gautam's W and J terms from (S1.15), (S1.16) (≤ 6e-14) |
 | `check5_vfock.py` | Fock of H_V: ring test against the generator, zero at CNP, backends agree with a k-dependent term |
+| `check6_atomic_sat.py` | a^At/Σ^At near a full or empty atomic shell (ν → ±4) against high-precision mpmath (≤ 1e-6); run with `uv run --with mpmath` |
 | `check_pseudoexp.py` | forward model: identity limit, kernel sums, setpoint, gate map |
 
 `check2` to `check5` read saved runs from `runs/`, which is not in the repository. Produce them with `sweep.py` first.

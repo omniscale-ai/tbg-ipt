@@ -72,12 +72,30 @@ def a_coeff(n, nn, n0, N):
     return (n + (N - 2) * nn - (N - 1) * n ** 2) / (n0 * (1 - n0))
 
 
+SAT = 1e-9   # atomic shell counts as full (empty) when 1 - n_At (n_At) is below this
+
+
+def a_over_sigma_atomic(z, mu, beta, U, N, n0):
+    """a^At / Sigma^At(z) of Eq. (S4.79). Near a full (empty) atomic shell, which happens at |nu| -> 4 where the
+    lattice mu exceeds U (N-1)/2, both vanish like the minority occupation h and the direct ratio is 0/0 in
+    double precision. Their ratio has a finite limit: with h = 1 - n_At (or n_At), a^At ~ h / (n0 (1 - n0)) and
+    Sigma^At ~ (N-1) U^2 h / (z - P), P the next pole inward, so a^At / Sigma^At -> (z - P) / (U^2 (N-1) n0 (1 - n0)).
+    checks/check6_atomic_sat.py compares both branches with a high-precision evaluation."""
+    at = atomic(mu, beta, U, N)
+    m = np.arange(N + 1)
+    holes = ((N - m) * at['p']).sum() / N          # 1 - n_At without cancellation
+    if min(holes, at['n']) < SAT:
+        k = N - 2 if holes < at['n'] else 1        # transition m=k -> k+1 next to the saturated one
+        P = U * (k - N / 2) + U / 2 - mu
+        return (z - P) / (U ** 2 * (N - 1) * n0 * (1 - n0))
+    sAt, _ = sigma_atomic(z, mu, beta, U, N)
+    return a_coeff(at['n'], at['nn'], n0, N) / sAt
+
+
 def b_func(w, mu, mut, n0, beta, U, N, eta):
     z = w + 1j * eta
-    sAt, at = sigma_atomic(z, mu, beta, U, N)
-    aAt = a_coeff(at['n'], at['nn'], n0, N)
     s2At = U ** 2 * (N - 1) * n0 * (1 - n0) / (z + mut)
-    return 1.0 / s2At - aAt / sAt
+    return 1.0 / s2At - a_over_sigma_atomic(z, mu, beta, U, N, n0)
 
 
 def double_occ(n, sig, G, w, beta, U, N):
