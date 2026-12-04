@@ -80,8 +80,8 @@ Each script states its pass criteria in its docstring, written before it was fir
 - The cascade, the pinned-at-E_F windows and the ~0.3 offset of the resets from integer ν agree with Fig. 4(a) of 2509.18256.
 - With Gautam's mean field, the f-ridge sits up to 8–12 meV deeper than in the paper at ν ≈ 3. Adding U₂ removes that growth. With all optional terms the ridge is 1.5–4 meV shallower than the paper's, but the resets above ν = 2 come 0.2–0.3 earlier.
 - Open questions to the authors:
-  - (S1.3) prints Mσz in the Γ₁⊕Γ₂ block, whereas this code (and Gautam's) uses Mσx. J, J̃ and K depend on that basis.
   - The K prefactor K/(N₀Ω₀) in (S1.18).
+- (S1.3) prints Mσz in the Γ₁⊕Γ₂ block; this is a typo, and Mσx (as here and in Gautam's code) is correct. The `msz` switch is kept only for that comparison; it does not change the cascade.
 - Symmetric phase only: no IKS or KIVC order and no strain.
 
 ## Attribution
