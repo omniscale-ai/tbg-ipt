@@ -40,7 +40,7 @@ VSTARPP = -33.2  # v*'' = -0.0332 eV A, Eq. (S1.1)-(S1.4) of arXiv:2509.18256 (G
 #         The Hartree part of H_V (V nu_c) was already in Gautam's code.
 import os as _os
 TERMS = frozenset(t.strip() for t in _os.environ.get("IPT_TERMS", "").split(",") if t.strip())
-_KNOWN = {"vpp", "u2", "jt", "k", "vf", "msz"}
+_KNOWN = {"lmf", "vpp", "u2", "jt", "k", "vf", "msz"}
 assert TERMS <= _KNOWN, f"unknown IPT_TERMS {set(TERMS) - _KNOWN}"
 
 
@@ -107,6 +107,16 @@ def mean_field_terms(dm, spin, terms=None):
     Of = d[-4:, -4:] - 0.5 * np.eye(4)
     Ocpp = d[4:-4, 4:-4] - 0.5 * np.eye(4)
     Ofcp, Ofcpp = d[-4:, :4], d[-4:, 4:-4]
+    if "lmf" in (TERMS if terms is None else terms):
+        # Lorenzo Crippa's CT-QMC mean field (w2dynamics fork, dc = "Wterm", Zenodo 13378388 Parameters.in):
+        # Hartree only, one averaged W = (W1 + W3)/2 = 47.12 meV, V Hartree on c, no W/J Fock, no J, no U2.
+        # His f shift W (nu_c - nu_f) - V nu_c relative to c equals f: W nu_c, c: W nu_f + V nu_c up to mu.
+        Wav = 47.12
+        nu_c = nu_c3 + nu_c1p2
+        Hff = (-3.5 * U + Wav * nu_c) * np.eye(4) + 0j
+        H33 = (Wav * nu_f + V * nu_c) * np.eye(4) + 0j
+        HMM = H33.copy()
+        return np.block([[H33, H3M, H3f], [H3M.conj().T, HMM, HMf], [H3f.conj().T, HMf.conj().T, Hff]])
     Hff += (-3.5 * U + nu_c3 * W1 + nu_c1p2 * W3) * np.eye(4)
     if "u2" in (TERMS if terms is None else terms):
         Hff += 6 * U2 * nu_f * np.eye(4)              # Hartree of H_U2 (Eq. S4.90), nu_f = total f filling from CNP

@@ -47,14 +47,16 @@ pos = nuL >= 0; neg = nuL <= 0
 print("Lorenzo #2, nu>0 :", fmt(windows(nuL[pos], wL, AL[pos])))
 print("Lorenzo #2, |nu| (nu<0, mirrored w):", fmt(windows(-nuL[neg][::-1], -wL[::-1], AL[neg][::-1, ::-1])))
 print("Paper Fig. 4(a), IPT 10 K:         0.43–0.75, 1.48–1.88, 2.60–2.87, 3.73–3.77")
-models = {"Ours, base (Gautam)": ("runs/terms/base_sweep",), "Ours, full": ("runs/terms/full_sweep", "runs/atsat/full_pos")}
+models = {"Ours, base (Gautam)": ("runs/terms/base_sweep",), "Ours, full": ("runs/terms/full_sweep", "runs/atsat/full_pos"),
+          "Ours, Lorenzo's MF": ("runs/lmf/lmf_pos",)}
+models = {k: v for k, v in models.items() if any((ROOT / d).exists() for d in v)}
 M = {}
 for k, dirs in models.items():
     M[k] = load(*dirs)
     print(f"{k:20s} (total A):", fmt(windows(*M[k])))
 
-fig, axs = plt.subplots(1, 3, figsize=(15, 6.2), sharey=True)
-panels = [("Lorenzo #2 (CT-QMC?), 11.6 K", wL, nuL[pos], AL[pos])] + [(k, v[1], v[0], v[2]) for k, v in M.items()]
+fig, axs = plt.subplots(1, 1 + len(models), figsize=(5 * (1 + len(models)), 6.2), sharey=True)
+panels = [("Lorenzo #2, CT-QMC, 11.6 K", wL, nuL[pos], AL[pos])] + [(k, v[1], v[0], v[2]) for k, v in M.items()]
 for ax, (t, w, nu, A) in zip(axs, panels):
     sel = np.abs(w) <= 60
     ax.pcolormesh(w[sel], nu, A[:, sel], cmap=CMAP_THEORY, norm=norm(A[:, sel]), shading="nearest")
