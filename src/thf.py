@@ -42,8 +42,10 @@ VSTAR = _P.get("VSTAR", -4303.0)       # meV A
 VSTARP = _P.get("VSTARP", 1622.0)      # meV A
 LAM_AM = _P.get("LAM_AM", 0.3375)      # lambda in units of a_M
 WAV = _P.get("WAV", 47.12)             # averaged W of the lmf mean field, (W1 + W3)/2
+T0 = float(_os.environ.get("IPT_T0", _P.get("T0", 0.0)))   # NN f-f hopping t0 (meV), Eq. main_f_hamiltonian of
+                # arXiv:2303.03429: H_f(R,R') = t0 delta(alpha_bar, alpha') for NN R, R'; zero in Song-Bernevig
 for _k in set(_P) - {"U", "W1", "W3", "V", "J", "U2", "KDH", "XI", "VSTARPP", "THETA", "GAMMA", "M", "VSTAR",
-                     "VSTARP", "LAM_AM", "WAV"}:
+                     "VSTARP", "LAM_AM", "WAV", "T0"}:
     raise KeyError(f"IPT_PARAMS {PARAMS_FILE}: unknown parameter {_k}")
 
 # Optional terms of the full THF model that Gautam's TBLG_ordered code omits; selected by env IPT_TERMS,
@@ -99,7 +101,13 @@ def SBhamiltonian(terms=None):
     M, vstar, vstarp, gamma = M_C, VSTAR, VSTARP, GAMMA
     H33 = np.zeros((4, 4))
     HMM = M * np.kron(sig0, sigz if "msz" in terms else sigx)
-    Hff = np.zeros((4, 4))
+    # NN f-f hopping t0, orbital-flipping (sigma_x on the orbital index), same for both valleys:
+    # H_ff(k) = t0 * sum_{NN delta} exp(i k.delta) * (1 x sigma_x) = t0 * 2 sum_{i=1..3} cos(k.a_i) * (1 x sigma_x)
+    bM1, bM2 = k_theta * np.array([np.sqrt(3) / 2, 3 / 2]), k_theta * np.array([-np.sqrt(3) / 2, 3 / 2])
+    A = 2 * np.pi * np.linalg.inv(np.array([bM1, bM2])).T          # rows a1, a2 with a_i . b_j = 2 pi delta_ij
+    cand = [A[0], A[1], A[0] + A[1], A[0] - A[1]]
+    nn = sorted(cand, key=np.linalg.norm)[:3]                       # the three shortest = NN directions
+    Hff = lambda kx, ky: T0 * 2 * sum(np.cos(kx * d[0] + ky * d[1]) for d in nn) * np.kron(sig0, sigx)
     H3M = lambda kx, ky: vstar * (kx * np.kron(sigz, sig0) + 1j * ky * np.kron(sig0, sigz))
     H3f = lambda kx, ky: np.exp(-lam ** 2 * (kx ** 2 + ky ** 2) / 2) * (
         gamma * np.kron(sig0, sig0) + vstarp * (kx * np.kron(sigz, sigx) + ky * np.kron(sig0, sigy)))
@@ -109,7 +117,7 @@ def SBhamiltonian(terms=None):
         kx * np.kron(sigz, sigx) - ky * np.kron(sig0, sigy))
     return lambda kx, ky: np.block([[H33, H3M(kx, ky), H3f(kx, ky)],
                                     [H3M(kx, ky).conj().T, HMM, HMf(kx, ky)],
-                                    [H3f(kx, ky).conj().T, HMf(kx, ky).conj().T, Hff]])
+                                    [H3f(kx, ky).conj().T, HMf(kx, ky).conj().T, Hff(kx, ky)]])
 
 
 def get_nus(dm):
