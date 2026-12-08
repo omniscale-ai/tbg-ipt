@@ -33,11 +33,17 @@ os.environ["IPT_TERMS"] = terms                      # thf reads these at import
 os.environ["IPT_U"] = repr(U)
 if "U2" in any_r.files:
     os.environ["IPT_U2"] = repr(float(any_r["U2"]))
+if "params_json" in any_r.files and str(any_r["params_json"]):     # parameter set of the sweep (IPT_PARAMS)
+    (d / "params.json").write_text(str(any_r["params_json"]))
+    os.environ["IPT_PARAMS"] = str(d / "params.json")
+else:
+    os.environ.pop("IPT_PARAMS", None)
 os.environ.setdefault("IPT_NPROC", "12")
 sys.path.insert(0, str(Path(__file__).parent))
 from dmft_ipt import solve                            # noqa: E402
 
 T = float(any_r["T"]); sl = int(any_r["sample_len"]); eta = float(any_r["eta"])
+wgrid = np.asarray(any_r["w"]); wmax, dw = float(wgrid[-1]), float(wgrid[1] - wgrid[0])
 eta_s = float(any_r["eta_s"]) if "eta_s" in any_r.files else 0.0
 nus = sorted(R, key=abs)
 steps = np.diff(sorted(abs(n) for n in nus))
@@ -79,7 +85,7 @@ for nu in todo:
     got = []
     for tag, sp in seeds:
         try:
-            r = solve(float(nu), T, sl, seed=sp, maxit=a.maxit, verbose=False, mix=-1, eta=eta, eta_s=eta_s,
+            r = solve(float(nu), T, sl, wmax, dw, seed=sp, maxit=a.maxit, verbose=False, mix=-1, eta=eta, eta_s=eta_s,
                       amix=(0.03, 0.15), rng_seed=2000 + len(got))
         except (FloatingPointError, ValueError, ZeroDivisionError, SystemError) as e:
             print(f"  nu {nu:+.2f} seed {tag}: failed {type(e).__name__}", flush=True)

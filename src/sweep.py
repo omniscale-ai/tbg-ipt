@@ -15,6 +15,7 @@ ap.add_argument("--eta", type=float, default=0.25); ap.add_argument("--amin", ty
 ap.add_argument("--amax", type=float, default=0.2); ap.add_argument("--eta_s", type=float, default=0.0)
 ap.add_argument("--retries", type=int, default=2, help="extra attempts for a point that does not converge")
 ap.add_argument("--maxit_try", type=int, default=100, help="iterations per attempt before a retry")
+ap.add_argument("--wmax", type=float, default=300.0); ap.add_argument("--dw", type=float, default=0.25)
 a = ap.parse_args()
 d = Path(a.dir); d.mkdir(parents=True, exist_ok=True)
 nus = np.round(np.arange(a.start, a.stop + 1e-9 * np.sign(a.step), a.step), 3)
@@ -30,7 +31,7 @@ for nu in nus:
         amix = (a.amin, a.amax) if att == 0 else (a.amin * 0.6, a.amax * 0.75)
         it_max = a.maxit if att == n_att - 1 else min(a.maxit_try, a.maxit)
         try:
-            r = solve(float(nu), a.T, a.sample_len, seed=seed, maxit=it_max, verbose=False, mix=-1, eta=a.eta,
+            r = solve(float(nu), a.T, a.sample_len, a.wmax, a.dw, seed=seed, maxit=it_max, verbose=False, mix=-1, eta=a.eta,
                       amix=amix, eta_s=a.eta_s, rng_seed=None if att == 0 else 1000 + att)
         except (FloatingPointError, ValueError, ZeroDivisionError, SystemError) as e:
             print(f"  nu {nu:+.2f}: attempt {att} failed: {type(e).__name__}: {str(e)[:120]}", flush=True)

@@ -5,26 +5,46 @@ Copied (numpy-only, no TRIQS imports) from Gautam Rai's TBLG_ordered/symm/symm_h
 Basis per spin: 4 Gamma3 c, 4 Gamma1+Gamma2 c, 4 f; each 4-block = valley (x) orbital. Energies in meV.
 """
 import os as _os
+import json as _json
 import numpy as np
 import scipy.linalg as lin
+
+# Parameter set from a JSON file (env IPT_PARAMS), e.g. made by tbg-hackathon/thf_params from the tables of
+# Calugaru et al., arXiv:2303.03429 at (theta, w0/w1, xi, eps). Its "thf" dict holds the constants below by name;
+# a missing key keeps the default (Song-Bernevig / arXiv:2509.18256 values at theta = 1.05 deg, w0/w1 = 0.8,
+# xi = 10 nm, eps = 6). Without IPT_PARAMS nothing changes. IPT_U and IPT_U2 still override U and U2.
+PARAMS_FILE = _os.environ.get("IPT_PARAMS", "")
+PARAMS_JSON = open(PARAMS_FILE).read() if PARAMS_FILE else ""
+_P = _json.loads(PARAMS_JSON)["thf"] if PARAMS_JSON else {}
 
 sig0 = np.eye(2)
 sigx = np.array([[0, 1], [1, 0]])
 sigy = np.array([[0, -1j], [1j, 0]])
 sigz = np.array([[1, 0], [0, -1]])
 
-U = float(_os.environ.get("IPT_U", "57.95"))   # on-site f repulsion U1; env IPT_U overrides (parameter scans)
-W1 = 44.03
-W3 = 50.20
-V = 48.33
-J = 16.38
+U = float(_os.environ.get("IPT_U", _P.get("U", 57.95)))   # on-site f repulsion U1; env IPT_U overrides (parameter scans)
+W1 = _P.get("W1", 44.03)
+W3 = _P.get("W3", 50.20)
+V = _P.get("V", 48.33)       # V(0)/Omega0
+J = _P.get("J", 16.38)
 NF = 8          # f flavours (2 orbitals x 2 valleys x 2 spins)
 KB = 8.617333262e-5 * 1000   # meV/K
-U2 = float(_os.environ.get("IPT_U2", "2.239"))   # nearest-neighbour f-f repulsion: 2.239 meV in Eq. (S1.21) of
+U2 = float(_os.environ.get("IPT_U2", _P.get("U2", 2.239)))   # nearest-neighbour f-f repulsion: 2.239 meV in Eq. (S1.21) of
                 # arXiv:2509.18256, 2.329 meV in Song & Bernevig arXiv:2111.05865 (likely digit swap); env IPT_U2 overrides
-KDH = 4.887     # K (density hybridisation), Eq. (S1.21)
-XI = 100.0      # gate distance xi = 10 nm in A, Eq. (S1.19); V(0)/Omega0 = pi U_xi xi^2 / Omega0 = V = 48.33 meV
-VSTARPP = -33.2  # v*'' = -0.0332 eV A, Eq. (S1.1)-(S1.4) of arXiv:2509.18256 (Gamma1+Gamma2 c - f hybridisation)
+KDH = _P.get("KDH", 4.887)    # K (density hybridisation), Eq. (S1.21)
+XI = _P.get("XI", 100.0)    # gate distance xi = 10 nm in A, Eq. (S1.19); V(0)/Omega0 = pi U_xi xi^2 / Omega0 = V = 48.33 meV
+VSTARPP = _P.get("VSTARPP", -33.2) # v*'' = -0.0332 eV A, Eq. (S1.1)-(S1.4) of arXiv:2509.18256 (Gamma1+Gamma2 c - f hybridisation)
+
+THETA = _P.get("THETA", 1.05)          # twist angle, deg
+GAMMA = _P.get("GAMMA", -24.75)        # meV
+M_C = _P.get("M", 3.697)               # M of the Gamma1+Gamma2 c block, meV
+VSTAR = _P.get("VSTAR", -4303.0)       # meV A
+VSTARP = _P.get("VSTARP", 1622.0)      # meV A
+LAM_AM = _P.get("LAM_AM", 0.3375)      # lambda in units of a_M
+WAV = _P.get("WAV", 47.12)             # averaged W of the lmf mean field, (W1 + W3)/2
+for _k in set(_P) - {"U", "W1", "W3", "V", "J", "U2", "KDH", "XI", "VSTARPP", "THETA", "GAMMA", "M", "VSTAR",
+                     "VSTARP", "LAM_AM", "WAV"}:
+    raise KeyError(f"IPT_PARAMS {PARAMS_FILE}: unknown parameter {_k}")
 
 # Optional terms of the full THF model that Gautam's TBLG_ordered code omits; selected by env IPT_TERMS,
 # e.g. IPT_TERMS="vpp,u2". Default: none (= the model used for all runs before 2026-12-04).
@@ -46,7 +66,7 @@ assert TERMS <= _KNOWN, f"unknown IPT_TERMS {set(TERMS) - _KNOWN}"
 
 def sample_BZ_direct(sample_len):
     K = 1.703
-    theta = 1.05
+    theta = THETA
     k = 2 * K * np.sin(theta / 2 * np.pi / 180)
     bM1, bM2 = k * np.array([np.sqrt(3) / 2, 3 / 2]), k * np.array([-np.sqrt(3) / 2, 3 / 2])
     b0, b1 = 1 / sample_len * (bM1 + bM2) / 3, 1 / sample_len * (2 * bM2 - bM1) / 3
@@ -72,11 +92,11 @@ def sample_BZ_direct(sample_len):
 def SBhamiltonian(terms=None):
     terms = TERMS if terms is None else frozenset(terms)
     K = 1.703
-    theta = 1.05
+    theta = THETA
     k_theta = 2 * K * np.sin(theta / 2 * np.pi / 180)
     aM = 2 * np.pi / (3 * k_theta) * 2
-    lam = 0.3375 * aM
-    M, vstar, vstarp, gamma = 3.697, -4303, 1622, -24.75
+    lam = LAM_AM * aM
+    M, vstar, vstarp, gamma = M_C, VSTAR, VSTARP, GAMMA
     H33 = np.zeros((4, 4))
     HMM = M * np.kron(sig0, sigz if "msz" in terms else sigx)
     Hff = np.zeros((4, 4))
@@ -111,7 +131,7 @@ def mean_field_terms(dm, spin, terms=None):
         # Lorenzo Crippa's CT-QMC mean field (w2dynamics fork, dc = "Wterm", Zenodo 13378388 Parameters.in):
         # Hartree only, one averaged W = (W1 + W3)/2 = 47.12 meV, V Hartree on c, no W/J Fock, no J, no U2.
         # His f shift W (nu_c - nu_f) - V nu_c relative to c equals f: W nu_c, c: W nu_f + V nu_c up to mu.
-        Wav = 47.12
+        Wav = WAV
         nu_c = nu_c3 + nu_c1p2
         Hff = (-3.5 * U + Wav * nu_c) * np.eye(4) + 0j
         H33 = (Wav * nu_f + V * nu_c) * np.eye(4) + 0j
@@ -164,7 +184,7 @@ def fock_V(Vkk, wk, dmk):
 
 def path_BZ(num_ks):
     K = 1.703
-    theta = 1.05
+    theta = THETA
     k = 2 * K * np.sin(theta / 2 * np.pi / 180)
     bM1, bM2 = k * np.array([np.sqrt(3) / 2, 3 / 2]), k * np.array([-np.sqrt(3) / 2, 3 / 2])
     Kp, Mp, G = (2 * bM1 - bM2) / 3, (bM1 - bM2) / 2, np.zeros(2)
