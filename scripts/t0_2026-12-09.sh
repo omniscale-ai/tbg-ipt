@@ -3,7 +3,7 @@
 # (largest t0 on the hackathon grid near the window, t0 = 0.434 meV), lmf mean field, T = 11.6 K. t0 = 0 vs 0.434.
 set -u
 cd "$(dirname "$0")/.."
-export IPT_NPROC=12 IPT_TERMS=lmf IPT_PARAMS=/home/anaderi/git/tbg-hackathon/thf_params/grid/w0w1_0.8/th1.00_xi10_eps6.json
+export IPT_NPROC=12 IPT_TERMS=lmf IPT_PARAMS=${IPT_PARAMS:?set IPT_PARAMS to the parameter JSON for theta=1.00, w0/w1=0.8, xi=10 nm, eps=6 (tbg-hackathon thf_params/grid)}
 N=runs/t0; mkdir -p $N
 for t in 0 0.434; do
   echo "=== $(date '+%F %T') start t0=$t" | tee -a $N/queue.log

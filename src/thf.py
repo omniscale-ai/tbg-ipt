@@ -1,7 +1,9 @@
 """THF (Song-Bernevig) single-particle Hamiltonian, BZ sampling and Hartree-Fock mean-field terms.
 
-Copied (numpy-only, no TRIQS imports) from Gautam Rai's TBLG_ordered/symm/symm_helper.py
-(github.com/gautamra/TBLG_ordered, PRX "Dynamical correlations and order in MATBG").
+SBhamiltonian, get_nus, mean_field_terms, sample_BZ_direct and path_BZ are a numpy port (no TRIQS imports) of
+Gautam Rai's TBLG_ordered/symm/symm_helper.py (https://github.com/gautamra/TBLG_ordered; Rai et al.,
+Phys. Rev. X 14, 031045 (2024)). Copyright (c) 2026 Gautam Rai, MIT License; the full notice is in LICENSE.
+The optional terms, the parameter input (IPT_PARAMS) and the f-f hopping t0 were added in tbg-ipt.
 Basis per spin: 4 Gamma3 c, 4 Gamma1+Gamma2 c, 4 f; each 4-block = valley (x) orbital. Energies in meV.
 """
 import os as _os
