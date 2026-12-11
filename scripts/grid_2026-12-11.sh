@@ -10,9 +10,14 @@ N=runs/grid
 for e in 6 4 8 10; do for th in 1.06 1.04 1.08 1.02 1.10 1.00; do
   name=th${th}_xi10_eps${e}
   [ -d $N/$name ] && [ "$(ls $N/$name/nu_*.npz 2>/dev/null | wc -l)" -ge 41 ] && continue
-  echo "=== $(date '+%F %T') start $name" | tee -a $N/queue.log
-  IPT_PARAMS=$N/params/$name.json uv run python src/sweep.py --start 0 --stop 4.0 --step 0.1 --T 11.6 \
-      --dir $N/$name --maxit 200 > $N/$name.log 2>&1
+  start=0; seed=""
+  last=$(ls $N/$name/nu_*.npz 2>/dev/null | sort | tail -1)
+  if [ -n "$last" ]; then   # resume an interrupted sweep from the point after the last saved one
+    lv=$(basename $last .npz); lv=${lv#nu_+}; start=$(python3 -c "print(round($lv+0.1,2))"); seed="--seed $last"
+  fi
+  echo "=== $(date '+%F %T') start $name (from nu=$start)" | tee -a $N/queue.log
+  IPT_PARAMS=$N/params/$name.json uv run python src/sweep.py --start $start --stop 4.0 --step 0.1 --T 11.6 \
+      --dir $N/$name --maxit 200 $seed >> $N/$name.log 2>&1
   echo "=== $(date '+%F %T') done  $name: $(grep -c '^nu .*: conv' $N/$name.log) conv, $(grep -c 'NOT conv' $N/$name.log) not" | tee -a $N/queue.log
   uv run python src/fill.py $N/$name 2>&1 | grep -E "^nu|still|filled" | tee -a $N/queue.log
 done; done
