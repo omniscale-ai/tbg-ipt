@@ -28,7 +28,7 @@ checks/           validation scripts and plotting
 
 ## Install and run
 ```bash
-uv sync                                              # numpy<2, scipy, matplotlib, numba
+uv sync                                              # numpy (1.26 or 2.x), scipy, matplotlib, numba
 IPT_NPROC=12 uv run python src/dmft_ipt.py 0.4 --out runs/nu04.npz           # one filling
 IPT_NPROC=12 uv run python src/sweep.py --start 0 --stop 3.8 --step 0.1 --dir runs/sweep_pos --maxit 200
 uv run python checks/plot_cascade.py runs/sweep_pos                         # A(w, nu) map
