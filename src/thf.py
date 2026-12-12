@@ -89,7 +89,8 @@ def sample_BZ_direct(sample_len):
     ks = ks + k1s + k2s
     ks.append(np.array([0, 0]))
     weights.append(1)
-    da = lin.norm(np.cross(b0, b1)) / lin.norm(np.cross(bM1, bM2))
+    _cz = lambda a, b: a[0] * b[1] - a[1] * b[0]          # z of the 2D cross product (np.cross on 2D vectors fails in numpy 2)
+    da = abs(_cz(b0, b1)) / abs(_cz(bM1, bM2))
     return np.array(ks), da * np.array(weights)
 
 

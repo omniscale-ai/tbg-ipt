@@ -1142,7 +1142,7 @@ dependencies = [
 requires-dist = [
     { name = "matplotlib" },
     { name = "numba", specifier = ">=0.68.1" },
-    { name = "numpy", specifier = "<2" },
+    { name = "numpy" },
     { name = "scipy" },
 ]
 

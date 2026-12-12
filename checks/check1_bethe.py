@@ -14,6 +14,7 @@ Pre-registered criteria:
 import sys
 from pathlib import Path
 import numpy as np
+_trapz = getattr(np, "trapezoid", None) or np.trapz   # numpy 2 renamed trapz -> trapezoid
 from scipy.optimize import brentq
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ipt import grid, fermi, fix_mutilde, occupation, double_occ, a_coeff, b_func, sigma2, atomic
@@ -43,7 +44,7 @@ def run(N, n, U, D, beta, wmax, dw, iters=300, mix=0.5, mu_fixed=None, n_free=Fa
         base = 1 / Gf - mu + U * (n - 0.5) * (N - 1) + sig
         mut = fix_mutilde(base, w, beta, n)
         rho0 = np.maximum(-np.imag(1 / (base + mut)) / np.pi, 0)
-        n0 = occupation(rho0, w, beta) / np.trapz(rho0, w)
+        n0 = occupation(rho0, w, beta) / _trapz(rho0, w)
         nn = double_occ(n, sig, Gf, w, beta, U, N)
         a = a_coeff(n, nn, n0, N)
         b = b_func(w, mu, mut, n0, beta, U, N, eta)
@@ -56,7 +57,7 @@ def run(N, n, U, D, beta, wmax, dw, iters=300, mix=0.5, mu_fixed=None, n_free=Fa
         if d < 1e-5:
             break
     A = -np.imag(Gf) / np.pi
-    return dict(w=w, A=A, mu=mu, mut=mut, a=a, b=b, n=occupation(A, w, beta), norm=np.trapz(A, w), it=it, d=d)
+    return dict(w=w, A=A, mu=mu, mut=mut, a=a, b=b, n=occupation(A, w, beta), norm=_trapz(A, w), it=it, d=d)
 
 
 ok = True

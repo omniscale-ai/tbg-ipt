@@ -6,6 +6,7 @@ python src/dmft_ipt.py NU --T 11.6 --sample_len 6 --out runs/x.npz [--seed runs/
 import sys, time, argparse
 from pathlib import Path
 import numpy as np
+_trapz = getattr(np, "trapezoid", None) or np.trapz   # numpy 2 renamed trapz -> trapezoid
 sys.path.insert(0, str(Path(__file__).parent))
 from thf import SBhamiltonian, sample_BZ_direct, mean_field_terms, symmetric_dm, U, U2, NF, KB, TERMS, vq_matrix, fock_V
 import thf
@@ -105,7 +106,7 @@ def _ipt_consistent(Gf, sig, mu, n_weiss, n_target, w, beta, eta, eta_s=0.0):
     base = 1.0 / Gf - mu + U * (n_weiss - 0.5) * (NF - 1) + sig
     mut = fix_mutilde(base, w, beta, n_target)
     rho0 = np.maximum(-np.imag(1.0 / (base + mut)) / np.pi, 0.0)
-    n0 = occupation(rho0, w, beta) / np.trapz(rho0, w)
+    n0 = occupation(rho0, w, beta) / _trapz(rho0, w)
     nn = double_occ(n_target, sig, Gf, w, beta, U, NF)
     a = a_coeff(n_target, nn, n0, NF)
     b = b_func(w, mu, mut, n0, beta, U, NF, eta)

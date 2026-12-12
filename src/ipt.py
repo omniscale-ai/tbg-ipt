@@ -5,6 +5,7 @@ Conventions: energies in meV, beta in 1/meV, uniform symmetric grid w = (-M..M)*
 Spectral functions rho(w) = -Im G(w+i0)/pi.
 """
 import numpy as np
+_trapz = getattr(np, "trapezoid", None) or np.trapz   # numpy 2 renamed trapz -> trapezoid
 from math import comb
 from scipy.signal import fftconvolve, hilbert
 from scipy.optimize import brentq
@@ -27,7 +28,7 @@ def kk_real(im, pad=2):
 
 
 def occupation(rho, w, beta):
-    return np.trapz(rho * fermi(w, beta), w)
+    return _trapz(rho * fermi(w, beta), w)
 
 
 def sigma2(rho0, w, beta, U, N):
@@ -100,7 +101,7 @@ def b_func(w, mu, mut, n0, beta, U, N, eta):
 
 def double_occ(n, sig, G, w, beta, U, N):
     """<nn>_ss from Eq. (S4.74)."""
-    return n ** 2 - np.trapz(np.imag(sig * G) * fermi(w, beta), w) / (np.pi * U * (N - 1))
+    return n ** 2 - _trapz(np.imag(sig * G) * fermi(w, beta), w) / (np.pi * U * (N - 1))
 
 
 def fix_mutilde(Ginv_shifted, w, beta, n):
@@ -108,7 +109,7 @@ def fix_mutilde(Ginv_shifted, w, beta, n):
     Bracket searched on a scan inside the frequency window (the shifted spectrum must stay on the grid)."""
     def n0(mt):
         rho = np.maximum(-np.imag(1.0 / (Ginv_shifted + mt)) / np.pi, 0.0)
-        return occupation(rho, w, beta) / max(np.trapz(rho, w), 1e-12)
+        return occupation(rho, w, beta) / max(_trapz(rho, w), 1e-12)
     xs = np.linspace(-0.8 * w[-1], 0.8 * w[-1], 161)
     vs = np.array([n0(x) - n for x in xs])
     i = np.where(np.sign(vs[:-1]) != np.sign(vs[1:]))[0]
@@ -127,7 +128,7 @@ def ipt_step(Gf, sig_int, mu, n, w, beta, U, N, eta, nn=None):
     G0t = 1.0 / (base + mut)
     rho0 = -np.imag(G0t) / np.pi
     rho0 = np.maximum(rho0, 0.0)
-    n0 = occupation(rho0, w, beta) / np.trapz(rho0, w)
+    n0 = occupation(rho0, w, beta) / _trapz(rho0, w)
     # 4b: double occupancy
     if nn is None:
         nn = double_occ(n, sig_int, Gf, w, beta, U, N)
